@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Find BOM weather files
+      - name: Inspect Queensland observations
         run: |
           curl --fail --show-error \
             --connect-timeout 20 \
@@ -20,8 +20,14 @@ jobs:
             ftp://ftp.bom.gov.au/anon/gen/fwo/ \
             -o bom-files.txt
 
-          echo "Queensland weather files:"
-          grep -i '^IDQ' bom-files.txt || true
+          echo "Queensland observation products:"
+          grep -E '^IDQ60[0-9]+' bom-files.txt || true
 
-          echo "Bundaberg station matches:"
-          grep -iE '039128|39128|bundaberg' bom-files.txt || true
+          echo "Queensland observation XML test:"
+          curl --fail --show-error \
+            --max-time 30 \
+            ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60800.xml \
+            -o observations.xml
+
+          echo "Bundaberg observations:"
+          grep -i -A 100 -B 2 'Bundaberg' observations.xml || true
