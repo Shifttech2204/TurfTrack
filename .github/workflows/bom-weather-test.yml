@@ -20,8 +20,8 @@ jobs:
             -o observations.xml
 
       - name: Calculate Bundaberg GDD
+        shell: python
         run: |
-          python3 - <<'PY'
           import xml.etree.ElementTree as ET
 
           root = ET.parse("observations.xml").getroot()
@@ -29,3 +29,21 @@ jobs:
 
           if station is None:
               raise ValueError("Bundaberg station not found")
+
+          low = station.find(".//element[@type='minimum_air_temperature']")
+          high = station.find(".//element[@type='maximum_air_temperature']")
+
+          if low is None or high is None:
+              raise ValueError("Temperature data missing")
+
+          tmin = float(low.text)
+          tmax = float(high.text)
+          gdd = max(0, (tmin + tmax) / 2 - 10)
+
+          print("Station: Bundaberg Aero")
+          print("Minimum:", tmin)
+          print("Maximum:", tmax)
+          print("Minimum period:", low.attrib)
+          print("Maximum period:", high.attrib)
+          print("Indicative GDD:", round(gdd, 2))
+          print("Status: PROVISIONAL")
