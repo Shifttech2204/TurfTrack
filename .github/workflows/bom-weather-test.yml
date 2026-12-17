@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Test BOM FTP
+      - name: Find BOM weather files
         run: |
           curl --fail --show-error \
             --connect-timeout 20 \
@@ -19,5 +19,9 @@ jobs:
             --list-only \
             ftp://ftp.bom.gov.au/anon/gen/fwo/ \
             -o bom-files.txt
-          echo "BOM connection successful"
-          wc -l bom-files.txt
+
+          echo "Queensland weather files:"
+          grep -i '^IDQ' bom-files.txt || true
+
+          echo "Bundaberg station matches:"
+          grep -iE '039128|39128|bundaberg' bom-files.txt || true
