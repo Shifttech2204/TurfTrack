@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Retrieve Queensland observations
+      - name: Retrieve BOM weather
         run: |
           curl --fail --show-error \
             --connect-timeout 20 \
@@ -19,8 +19,13 @@ jobs:
             ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60920.xml \
             -o observations.xml
 
-          echo "Download successful"
-          wc -c observations.xml
+      - name: Calculate Bundaberg GDD
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
 
-          echo "Bundaberg observations:"
-          grep -i -A 100 -B 2 'Bundaberg' observations.xml || true
+          root = ET.parse("observations.xml").getroot()
+          station = root.find(".//station[@bom-id='039128']")
+
+          if station is None:
+              raise ValueError("Bundaberg station not found")
