@@ -11,23 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Inspect Queensland observations
+      - name: Retrieve Queensland observations
         run: |
           curl --fail --show-error \
             --connect-timeout 20 \
             --max-time 60 \
-            --list-only \
-            ftp://ftp.bom.gov.au/anon/gen/fwo/ \
-            -o bom-files.txt
-
-          echo "Queensland observation products:"
-          grep -E '^IDQ60[0-9]+' bom-files.txt || true
-
-          echo "Queensland observation XML test:"
-          curl --fail --show-error \
-            --max-time 30 \
-            ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60800.xml \
+            ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60920.xml \
             -o observations.xml
+
+          echo "Download successful"
+          wc -c observations.xml
 
           echo "Bundaberg observations:"
           grep -i -A 100 -B 2 'Bundaberg' observations.xml || true
