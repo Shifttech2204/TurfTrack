@@ -1,0 +1,23 @@
+name: BOM Weather Connection Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-bom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Test BOM FTP
+        run: |
+          curl --fail --show-error \
+            --connect-timeout 20 \
+            --max-time 60 \
+            --list-only \
+            ftp://ftp.bom.gov.au/anon/gen/fwo/ \
+            -o bom-files.txt
+          echo "BOM connection successful"
+          wc -l bom-files.txt
