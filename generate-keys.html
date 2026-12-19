@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TurfTrack Key Generator</title>
+</head>
+<body>
+<h2>TurfTrack VAPID Key Generator</h2>
+<button onclick="generate()">Generate Keys</button>
+
+<h3>Public Key</h3>
+<textarea id="publicKey" rows="4" cols="35" readonly></textarea>
+
+<h3>Private Key - Keep Secret</h3>
+<textarea id="privateKey" rows="4" cols="35" readonly></textarea>
+
+<script>
+async function generate() {
+  try {
+    const keys = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"]
+    );
+
+    const raw = await crypto.subtle.exportKey(
+      "raw", keys.publicKey
+    );
+
+    const jwk = await crypto.subtle.exportKey(
+      "jwk", keys.privateKey
+    );
+
+    const publicKey = btoa(
+      String.fromCharCode(...new Uint8Array(raw))
+    ).replace(/\+/g, "-")
+     .replace(/\//g, "_")
+     .replace(/=+$/, "");
+
+    document.getElementById("publicKey").value = publicKey;
+    document.getElementById("privateKey").value = jwk.d;
+  } catch (error) {
+    alert(error.message);
+  }
+}
+</script>
+</body>
+</html>
