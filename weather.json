@@ -27,9 +27,10 @@
       "type": "minimum_air_temperature",
       "units": "Celsius"
     },
+    "source": "BOM running observations",
     "station": "Bundaberg Aero",
     "station_id": "039128",
     "status": "provisional",
-    "updated": "2026-12-19T14:32:36.807547+10:00"
+    "updated": "2026-12-19T14:54:49.724866+10:00"
   }
 }
