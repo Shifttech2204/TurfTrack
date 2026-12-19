@@ -1,0 +1,35 @@
+{
+  "2026-12-19": {
+    "date": "2026-12-19",
+    "fallback": false,
+    "gdd": 17.45,
+    "maximum": 31.7,
+    "maximum_period": {
+      "end-time-local": "2026-12-19T21:00:00+10:00",
+      "end-time-utc": "2026-12-19T11:00:00+00:00",
+      "instance": "running",
+      "start-time-local": "2026-12-19T06:00:00+10:00",
+      "start-time-utc": "2026-12-18T20:00:00+00:00",
+      "time-local": "2026-12-19T10:36:00+10:00",
+      "time-utc": "2026-12-19T00:36:00+00:00",
+      "type": "maximum_air_temperature",
+      "units": "Celsius"
+    },
+    "minimum": 23.2,
+    "minimum_period": {
+      "end-time-local": "2026-12-19T09:00:00+10:00",
+      "end-time-utc": "2026-12-18T23:00:00+00:00",
+      "instance": "running",
+      "start-time-local": "2026-12-18T18:00:00+10:00",
+      "start-time-utc": "2026-12-18T08:00:00+00:00",
+      "time-local": "2026-12-19T04:50:00+10:00",
+      "time-utc": "2026-12-18T18:50:00+00:00",
+      "type": "minimum_air_temperature",
+      "units": "Celsius"
+    },
+    "station": "Bundaberg Aero",
+    "station_id": "039128",
+    "status": "provisional",
+    "updated": "2026-12-19T14:32:36.807547+10:00"
+  }
+}
