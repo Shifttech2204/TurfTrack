@@ -219,3 +219,4 @@ jobs:
           else
             git commit -m "Update and reconcile TurfTrack weather"
             git push
+          fi
