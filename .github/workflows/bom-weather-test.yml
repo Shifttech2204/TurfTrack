@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '0 23 * * *'
+    - cron: '15 3 * * *'
 
 permissions:
   contents: write
@@ -15,87 +16,198 @@ concurrency:
 jobs:
   update-weather:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Retrieve BOM weather
-        run: |
-          curl --fail --show-error \
-            --connect-timeout 20 \
-            --max-time 60 \
-            --retry 2 \
-            ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60920.xml \
-            -o observations.xml
-
-      - name: Calculate and store GDD
+      - name: Retrieve and reconcile BOM weather
         shell: python
         run: |
-          import xml.etree.ElementTree as ET
+          import csv
+          import io
           import json
           import math
+          import subprocess
+          import xml.etree.ElementTree as ET
           from pathlib import Path
-          from datetime import datetime
+          from datetime import datetime, date, timedelta
           from zoneinfo import ZoneInfo
 
-          root = ET.parse("observations.xml").getroot()
-          station = root.find(".//station[@bom-id='039128']")
-
-          if station is None:
-              raise ValueError("Bundaberg station not found")
-
-          low = station.find(".//element[@type='minimum_air_temperature']")
-          high = station.find(".//element[@type='maximum_air_temperature']")
-
-          def temperature(element):
-              try:
-                  value = float(element.text)
-                  return value if math.isfinite(value) else None
-              except (AttributeError, TypeError, ValueError):
-                  return None
-
-          tmin = temperature(low)
-          tmax = temperature(high)
-
-          if tmin is None:
-              raise ValueError("Minimum temperature unavailable")
-
-          fallback = tmax is None
-
-          if fallback:
-              tmax = 30.0
-
-          gdd = round(max(0, (tmin + tmax) / 2 - 10), 2)
-
-          period = low.get("end-time-local")
-          if not period:
-              raise ValueError("Observation date unavailable")
-
-          date = datetime.fromisoformat(period).date().isoformat()
-
-          record = {
-              "date": date,
-              "station": "Bundaberg Aero",
-              "station_id": "039128",
-              "minimum": tmin,
-              "maximum": tmax,
-              "gdd": gdd,
-              "fallback": fallback,
-              "status": "provisional",
-              "minimum_period": low.attrib,
-              "maximum_period": high.attrib if high is not None else None,
-              "updated": datetime.now(ZoneInfo("Australia/Brisbane")).isoformat()
-          }
-
+          now = datetime.now(ZoneInfo("Australia/Brisbane"))
+          today = now.date()
           path = Path("weather.json")
           history = json.loads(path.read_text()) if path.exists() else {}
+          usable = 0
 
-          history[date] = record
+          def fetch(url):
+              return subprocess.check_output([
+                  "curl", "--fail", "--silent", "--show-error",
+                  "--location", "--connect-timeout", "15",
+                  "--max-time", "40", "--retry", "1", url
+              ])
 
-          path.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n")
+          def number(value):
+              try:
+                  n = float(value)
+                  return n if math.isfinite(n) else None
+              except (TypeError, ValueError):
+                  return None
 
-          print(json.dumps(record, indent=2))
+          def store(day, low, high, status, source, periods=None):
+              global usable
+
+              if low is None:
+                  print(f"Missing minimum: {day}")
+                  return
+
+              if high is not None and high < low:
+                  print(f"Invalid temperatures: {day}")
+                  return
+
+              key = day.isoformat()
+              old = history.get(key, {})
+
+              if status == "provisional":
+                  if old.get("status") == "confirmed":
+                      return
+                  if high is None and old.get("fallback") is False:
+                      return
+
+              fallback = high is None
+              maximum = 30.0 if fallback else high
+
+              record = {
+                  "date": key,
+                  "station": "Bundaberg Aero",
+                  "station_id": "039128",
+                  "minimum": low,
+                  "maximum": maximum,
+                  "gdd": round(max(0, (low + maximum) / 2 - 10), 2),
+                  "fallback": fallback,
+                  "status": status,
+                  "source": source
+              }
+
+              if periods:
+                  record.update(periods)
+
+              comparable = {
+                  k: v for k, v in old.items()
+                  if k != "updated"
+              }
+
+              if comparable != record:
+                  record["updated"] = now.isoformat()
+                  history[key] = record
+
+              usable += 1
+              print(key, record["gdd"], status, source)
+
+          try:
+              xml = fetch(
+                  "ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60920.xml"
+              )
+              root = ET.fromstring(xml)
+              station = root.find(".//station[@bom-id='039128']")
+
+              if station is None:
+                  raise ValueError("Station unavailable")
+
+              def element(kind):
+                  for e in station.findall(f".//element[@type='{kind}']"):
+                      end = e.get("end-time-local", "")
+                      if end[:10] == today.isoformat():
+                          return e
+                  return None
+
+              low = element("minimum_air_temperature")
+              high = element("maximum_air_temperature")
+
+              store(
+                  today,
+                  number(low.text) if low is not None else None,
+                  number(high.text) if high is not None else None,
+                  "provisional",
+                  "BOM running observations",
+                  {
+                      "minimum_period": low.attrib if low is not None else None,
+                      "maximum_period": high.attrib if high is not None else None
+                  }
+              )
+
+          except Exception as error:
+              print("Warning: running observations unavailable:", error)
+
+          previous_month = today.replace(day=1) - timedelta(days=1)
+          months = {
+              today.strftime("%Y%m"),
+              previous_month.strftime("%Y%m")
+          }
+
+          for month in sorted(months):
+              try:
+                  url = (
+                      f"https://www.bom.gov.au/climate/dwo/"
+                      f"{month}/text/IDCJDW4021.{month}.csv"
+                  )
+                  raw = fetch(url)
+
+                  try:
+                      content = raw.decode("utf-8-sig")
+                  except UnicodeDecodeError:
+                      content = raw.decode("latin-1")
+
+                  columns = None
+
+                  for row in csv.reader(io.StringIO(content)):
+                      names = [x.strip().lower() for x in row]
+
+                      if "date" in names:
+                          columns = (
+                              names.index("date"),
+                              next(i for i, n in enumerate(names)
+                                   if n.startswith("minimum temperature")),
+                              next(i for i, n in enumerate(names)
+                                   if n.startswith("maximum temperature"))
+                          )
+                          continue
+
+                      if columns is None or len(row) <= max(columns):
+                          continue
+
+                      di, li, hi = columns
+
+                      try:
+                          day = date.fromisoformat(row[di].strip())
+                      except ValueError:
+                          continue
+
+                      if day >= today:
+                          continue
+
+                      low = number(row[li])
+                      high = number(row[hi])
+
+                      status = (
+                          "confirmed" if low is not None and high is not None
+                          else "provisional"
+                      )
+
+                      store(day, low, high, status, "BOM daily observations")
+
+                  if columns is None:
+                      raise ValueError("Daily weather CSV header not found")
+
+              except Exception as error:
+                  print(f"Warning: daily observations {month}: {error}")
+
+          if usable == 0:
+              raise ValueError("No usable weather readings retrieved")
+
+          path.write_text(
+              json.dumps(history, indent=2, sort_keys=True) + "\n"
+          )
 
       - name: Save weather history
         run: |
@@ -105,6 +217,5 @@ jobs:
           if git diff --cached --quiet; then
             echo "No changes"
           else
-            git commit -m "Update TurfTrack weather"
+            git commit -m "Update and reconcile TurfTrack weather"
             git push
-          fi
