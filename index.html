@@ -49,4 +49,82 @@ async function syncWeather(){
 function weatherRows(c,a){
   return (c?.rows||[]).slice().reverse().map(r=>`<tr><td>${r.d}</td><td>${r.min??'—'}</td><td>${r.max??(r.estimated?a.fallback+'*':'—')}</td><td>${r.g==null?'—':r.g.toFixed(2)+(r.estimated?'*':'')}</td><td>${r.source||'Missing'}${r.provisional?' †':''}</td></tr>`).join('');
 }function save(){localStorage.setItem('turftrack-v1',JSON.stringify(state));render()}function zone(){return state.zones.find(z=>z.id===state.selected)||state.zones[0]}function active(z){return z.apps.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)[0]}function calc(a){if(!a)return null;let end=reading(a.station,today()).min!=null?today():add(today(),-1),rows=[],obs=0,total=0;for(let d=a.date;d<=end;d=add(d,1)){let w=reading(a.station,d),min=w.min,max=w.max,estimated=min!=null&&max==null,provisional=!!w.provisional,g=min==null?null:Math.max(0,((max??a.fallback)+min)/2-a.base);if(g!=null){total+=g;if(!estimated&&!provisional)obs+=g}rows.push({d,min,max,g,estimated,provisional,source:w.source})}let last=rows.slice(-5).filter(r=>r.g!=null),avg=last.length?last.reduce((s,r)=>s+r.g,0)/last.length:0;let project=t=>{let sum=0;for(let r of rows){sum+=r.g??0;if(sum>=t)return r.d}return avg?add(end,Math.ceil(Math.max(0,t-total)/avg)):null};return {rows,obs,total,avg,count:last.length,target:project(a.target),prep:project(a.prep),incomplete:rows.some(r=>r.g==null||r.estimated||r.provisional)}}const opts=(arr,v)=>arr.map(x=>`<option ${x===v?'selected':''}>${esc(x)}</option>`).join('');function render(){ $('today').textContent=fmt(today());$('nav').innerHTML=['Dashboard','Zones','Weather','History','Settings'].map(p=>`<button class="${p===page?'':'secondary'}" onclick="page='${p}';render()">${p}</button>`).join('');let z=zone(),a=active(z),c=calc(a),h='';if(page==='Dashboard'){h=`<section><label>Lawn zone</label><select onchange="state.selected=Number(this.value);save()">${state.zones.map(q=>`<option value="${q.id}" ${q.id===z.id?'selected':''}>${esc(q.name)}</option>`).join('')}</select><p class="muted">${esc(z.turf)} · ${z.area} m² · ${esc(a?.stationName||state.stationName)}</p>`;if(c){let pct=c.total/a.target*100;h+=`<svg viewBox="0 0 320 180"><path d="M35 145 A125 125 0 0 1 285 145" fill="none" stroke="#e1e9e1" stroke-width="20" stroke-linecap="round"/><path d="M35 145 A125 125 0 0 1 285 145" fill="none" stroke="#36a269" stroke-width="20" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.min(100,pct)} 100"/><g text-anchor="middle" fill="#20352a"><text x="160" y="100" font-size="44" font-weight="bold">${c.total.toFixed(2)}</text><text x="160" y="124">of ${a.target} GDD</text><text x="160" y="151" fill="#287b48">${pct.toFixed(1)}%</text></g></svg><p class="center ${c.incomplete?'warn':''}">${c.incomplete?'Provisional / incomplete':'Completed readings'} · confirmed ${c.obs.toFixed(2)} GDD</p><div class="center"><small>PROJECTED REAPPLICATION · rolling estimate</small><h2>${fmt(c.target)}</h2>${c.target?Math.max(0,diff(c.target,today()))+' days away':''}</div><div class="tiles">${[['Remaining GDD',Math.max(0,a.target-c.total).toFixed(2)],['Daily average',c.avg.toFixed(2)+' ('+c.count+'/5)'],['Preparation',fmt(c.prep)],['Indicative warning',fmt(c.target?add(c.target,-3):null)]].map(t=>`<div class="tile"><small>${t[0]}</small><strong>${t[1]}</strong></div>`).join('')}</div><p>${esc(a.product)} · ${a.rate} ${esc(a.unit)}/100 m²<br>Applied ${fmt(a.date)}<br><small>Daily weather retrieval scheduled for 9 am Queensland time</small></p>`}else h+='<p>No application recorded. Start a cycle below.</p>';h+=`<div id="syncStatus">${weatherStatus(a?.station||state.station)}</div><button class="secondary" onclick="syncWeather()">Refresh weather</button><button onclick="page='Application';render()">Record new application</button></section>`}else if(page==='Application'){h=`<section><h2>Record application</h2><form id="af"><label>Zones</label>${state.zones.map(q=>`<label><input style="width:auto" type="checkbox" name="zones" value="${q.id}" ${q.id===z.id?'checked':''}> ${esc(q.name)}</label>`).join('')}<label>Product</label><select name="product">${opts(products,'Astro 120')}</select><label>Custom product name (if custom)</label><input name="custom"><label>Date</label><input type="date" name="date" required max="${today()}" value="${today()}"><label>Rate per 100 m²</label><input name="rate" type="number" min="0.01" step="any" required><label>Unit</label><select name="unit"><option>mL</option><option>g</option></select><label>Base °C</label><input name="base" type="number" step="any" value="10" required><label>Target GDD</label><input name="target" type="number" min="1" step="any" value="200" required><label>Preparation GDD</label><input name="prep" type="number" min="0" step="any" value="160" required><label>Missing maximum fallback °C</label><input name="fallback" type="number" step="any" value="30" required><p><small>Trial GDD settings only; verify product label and turf suitability. No rate recommendations.</small></p><button>Save application</button></form></section>`}else if(page==='Zones'){h=`<section><h2>My zones</h2>${state.zones.map(q=>`<p><strong>${esc(q.name)}</strong><br>${esc(q.turf)} · ${q.area} m²</p>`).join('')}<form id="zf"><label>Zone name</label><input name="name" required><label>Turf</label><select name="turf">${opts(turf,'Buffalo')}</select><label>Area m²</label><input name="area" type="number" min="1" required><button>Add zone</button></form></section>`}else if(page==='Weather'){h=`<section><h2>BOM weather</h2><div id="syncStatus">${weatherStatus(a?.station||state.station)}</div><button class="secondary" onclick="syncWeather()">Refresh weather</button></section><section><h2>Manual weather entry</h2><p>${esc(state.stationName)} · ${esc(state.station)}</p><form id="wf"><label>Completed observation date</label><input name="date" type="date" max="${add(today(),-1)}" value="${add(today(),-1)}" required><label>Minimum °C (blank if missing)</label><input name="min" type="number" step="any"><label>Maximum °C (blank if missing)</label><input name="max" type="number" step="any"><button>Save / correct reading</button></form><p><small>Manual entries override BOM records for the same station and date. Use the BOM observation date.</small></p></section><section><h2>Cycle weather</h2><table><thead><tr><th>Date</th><th>Min</th><th>Max</th><th>GDD</th><th>Source</th></tr></thead><tbody id="cycleRows">${weatherRows(c,a)}</tbody></table><small>* estimated maximum · † provisional BOM reading</small></section>`}else if(page==='History'){h=`<section><h2>Application history</h2>${state.zones.map(q=>`<h3>${esc(q.name)}</h3>${q.apps.slice().reverse().map(b=>`<p>${fmt(b.date)} · ${esc(b.product)}<br>${b.rate} ${esc(b.unit)}/100 m² · ${b.target} GDD target<br><small>Total quantity: ${(b.rate*b.area/100).toFixed(2)} ${esc(b.unit)}</small></p>`).join('')||'<p>No applications</p>'}`).join('')}</section>`}else{h=`<section><h2>Weather location</h2><form id="sf"><label>BOM station name</label><input name="name" required value="${esc(state.stationName)}"><label>Station number</label><input name="id" pattern="[0-9]{6}" required value="${esc(state.station)}"><button>Save location</button></form><p><small>Automatic weather currently supports Bundaberg Aero (039128). Other stations require manual readings until automated station selection is added. Existing cycles retain their original station. Notifications are planned.</small></p></section>`} $('app').innerHTML=h;let f=$('af');if(f)f.onsubmit=e=>{e.preventDefault();let v=new FormData(e.currentTarget),ids=v.getAll('zones');if(!ids.length||+v.get('prep')>+v.get('target')||(v.get('product')==='Custom'&&!v.get('custom').trim()))return alert('Check zones, custom product and preparation threshold.');for(let q of state.zones.filter(q=>ids.includes(String(q.id))))q.apps.push({id:Date.now(),date:v.get('date'),product:v.get('product')==='Custom'?v.get('custom'):v.get('product'),rate:+v.get('rate'),unit:v.get('unit'),base:+v.get('base'),target:+v.get('target'),prep:+v.get('prep'),fallback:+v.get('fallback'),area:q.area,station:state.station,stationName:state.stationName});page='Dashboard';save()};f=$('zf');if(f)f.onsubmit=e=>{e.preventDefault();let v=new FormData(e.currentTarget);state.zones.push({id:Date.now(),name:v.get('name'),turf:v.get('turf'),area:+v.get('area'),apps:[]});save()};f=$('wf');if(f)f.onsubmit=e=>{e.preventDefault();let v=new FormData(e.currentTarget),min=v.get('min')===''?null:+v.get('min'),max=v.get('max')===''?null:+v.get('max');if(min!=null&&max!=null&&min>max)return alert('Minimum cannot exceed maximum');state.weather[state.station+'|'+v.get('date')]={min,max};save()};f=$('sf');if(f)f.onsubmit=e=>{e.preventDefault();let v=new FormData(e.currentTarget);state.station=v.get('id');state.stationName=v.get('name');save()}}render();syncWeather();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncWeather()});if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function enableTurfTrackPush() {
+  try {
+    if (!("serviceWorker" in navigator) ||
+        !("PushManager" in window) ||
+        !("Notification" in window)) {
+      throw new Error("Notifications not supported");
+    }
+
+    const publicKey = prompt("Enter VAPID public key");
+    if (!publicKey) return;
+
+    const token = prompt("Enter registration token");
+    if (!token) return;
+
+    const permission = await Notification.requestPermission();
+
+    if (permission !== "granted") {
+      throw new Error("Notification permission not granted");
+    }
+
+    const reg = await navigator.serviceWorker.ready;
+
+    const base64 = publicKey.trim()
+      .replace(/-/g, "+").replace(/_/g, "/");
+
+    const padded = base64 + "=".repeat(
+      (4 - base64.length % 4) % 4
+    );
+
+    const key = Uint8Array.from(
+      atob(padded), c => c.charCodeAt(0)
+    );
+
+    let subscription =
+      await reg.pushManager.getSubscription();
+
+    if (!subscription) {
+      subscription = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: key
+      });
+    }
+
+    const response = await fetch(
+      "https://xynigbrkcqshkqrmhiyi.supabase.co/functions/v1/register-push",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-registration-token": token.trim()
+        },
+        body: JSON.stringify({
+          subscription: subscription.toJSON(),
+          device_name: "TurfTrack device",
+          timezone: "Australia/Brisbane"
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Registration failed: " + response.status);
+    }
+
+    alert("TurfTrack notifications enabled!");
+  } catch (error) {
+    alert(error.message);
+  }
+}
+
+const pushButton = document.createElement("button");
+pushButton.textContent = "Enable Notifications";
+pushButton.style.cssText =
+  "display:block;margin:20px auto;padding:12px 20px;" +
+  "background:#287a43;color:white;border:0;" +
+  "border-radius:10px;font-size:15px;";
+pushButton.onclick = enableTurfTrackPush;
+document.body.appendChild(pushButton);
+
 </script></html>
