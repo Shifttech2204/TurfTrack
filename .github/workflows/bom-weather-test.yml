@@ -148,7 +148,7 @@ jobs:
           for month in sorted(months):
               try:
                   url = (
-                      f"https://www.bom.gov.au/climate/dwo/"
+                      f"https://reg.bom.gov.au/climate/dwo/"
                       f"{month}/text/IDCJDW4021.{month}.csv"
                   )
                   raw = fetch(url)
