@@ -1,28 +1,43 @@
-name: BOM Weather Connection Test
+name: TurfTrack Daily Weather
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '0 23 * * *'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: turftrack-weather
+  cancel-in-progress: false
 
 jobs:
-  test-bom:
+  update-weather:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
+
     steps:
+      - uses: actions/checkout@v4
+
       - name: Retrieve BOM weather
         run: |
           curl --fail --show-error \
             --connect-timeout 20 \
             --max-time 60 \
+            --retry 2 \
             ftp://ftp.bom.gov.au/anon/gen/fwo/IDQ60920.xml \
             -o observations.xml
 
-      - name: Calculate Bundaberg GDD
+      - name: Calculate and store GDD
         shell: python
         run: |
           import xml.etree.ElementTree as ET
+          import json
+          import math
+          from pathlib import Path
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
 
           root = ET.parse("observations.xml").getroot()
           station = root.find(".//station[@bom-id='039128']")
@@ -33,17 +48,63 @@ jobs:
           low = station.find(".//element[@type='minimum_air_temperature']")
           high = station.find(".//element[@type='maximum_air_temperature']")
 
-          if low is None or high is None:
-              raise ValueError("Temperature data missing")
+          def temperature(element):
+              try:
+                  value = float(element.text)
+                  return value if math.isfinite(value) else None
+              except (AttributeError, TypeError, ValueError):
+                  return None
 
-          tmin = float(low.text)
-          tmax = float(high.text)
-          gdd = max(0, (tmin + tmax) / 2 - 10)
+          tmin = temperature(low)
+          tmax = temperature(high)
 
-          print("Station: Bundaberg Aero")
-          print("Minimum:", tmin)
-          print("Maximum:", tmax)
-          print("Minimum period:", low.attrib)
-          print("Maximum period:", high.attrib)
-          print("Indicative GDD:", round(gdd, 2))
-          print("Status: PROVISIONAL")
+          if tmin is None:
+              raise ValueError("Minimum temperature unavailable")
+
+          fallback = tmax is None
+
+          if fallback:
+              tmax = 30.0
+
+          gdd = round(max(0, (tmin + tmax) / 2 - 10), 2)
+
+          period = low.get("end-time-local")
+          if not period:
+              raise ValueError("Observation date unavailable")
+
+          date = datetime.fromisoformat(period).date().isoformat()
+
+          record = {
+              "date": date,
+              "station": "Bundaberg Aero",
+              "station_id": "039128",
+              "minimum": tmin,
+              "maximum": tmax,
+              "gdd": gdd,
+              "fallback": fallback,
+              "status": "provisional",
+              "minimum_period": low.attrib,
+              "maximum_period": high.attrib if high is not None else None,
+              "updated": datetime.now(ZoneInfo("Australia/Brisbane")).isoformat()
+          }
+
+          path = Path("weather.json")
+          history = json.loads(path.read_text()) if path.exists() else {}
+
+          history[date] = record
+
+          path.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n")
+
+          print(json.dumps(record, indent=2))
+
+      - name: Save weather history
+        run: |
+          git config user.name "TurfTrack Bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add weather.json
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update TurfTrack weather"
+            git push
+          fi
