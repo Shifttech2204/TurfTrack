@@ -103,7 +103,13 @@ async function enableTurfTrackPush() {
         body: JSON.stringify({
           subscription: subscription.toJSON(),
           device_name: "TurfTrack device",
-          timezone: "Australia/Brisbane"
+          timezone: "Australia/Brisbane",
+settings: {
+  zones: state.zones,
+  weather: state.weather,
+  station: state.station,
+  stationName: state.stationName
+}
         })
       }
     );
@@ -112,7 +118,9 @@ async function enableTurfTrackPush() {
       throw new Error("Registration failed: " + response.status);
     }
 
-    alert("TurfTrack notifications enabled!");
+    localStorage.setItem("turftrack-push-token", token.trim());
+syncPushSettings();
+alert("TurfTrack notifications enabled!");
   } catch (error) {
     alert(error.message);
   }
@@ -126,5 +134,75 @@ pushButton.style.cssText =
   "border-radius:10px;font-size:15px;";
 pushButton.onclick = enableTurfTrackPush;
 document.body.appendChild(pushButton);
+let pushSyncBusy = false;
+let pushSyncPending = false;
 
+async function syncPushSettings() {
+  pushSyncPending = true;
+  if (pushSyncBusy) return;
+
+  const token = localStorage.getItem("turftrack-push-token");
+  if (!token) return;
+
+  pushSyncBusy = true;
+
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const subscription = await reg.pushManager.getSubscription();
+    if (!subscription) return;
+
+    while (pushSyncPending) {
+      pushSyncPending = false;
+
+      const response = await fetch(
+        "https://xynigbrkcqshkqrmhiyi.supabase.co/functions/v1/register-push",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-registration-token": token
+          },
+          body: JSON.stringify({
+            subscription: subscription.toJSON(),
+            device_name: "TurfTrack device",
+            timezone: "Australia/Brisbane",
+            settings: {
+              zones: state.zones,
+              weather: state.weather,
+              station: state.station,
+              stationName: state.stationName
+            }
+          })
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Sync failed");
+      }
+    }
+
+    pushButton.textContent = "Notifications enabled";
+  } catch (error) {
+    pushButton.textContent = "Notification sync failed - retry";
+  } finally {
+    pushSyncBusy = false;
+  }
+}
+
+const originalSave = save;
+
+save = function() {
+  originalSave();
+  syncPushSettings();
+};
+
+window.addEventListener("online", syncPushSettings);
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    syncPushSettings();
+  }
+});
+
+syncPushSettings();
 </script></html>
