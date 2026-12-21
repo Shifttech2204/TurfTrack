@@ -85,7 +85,7 @@ async function enableTurfTrackPush() {
     let subscription =
       await reg.pushManager.getSubscription();
 
-    if (!subscription) {
+    if (subscription) {   const oldKey = new Uint8Array(     subscription.options.applicationServerKey   );   if (oldKey.length !== key.length ||       !oldKey.every((v, i) => v === key[i])) {     if (!(await subscription.unsubscribe())) {       throw new Error("Could not reset subscription");     }     subscription = null;   } } if (!subscription) {
       subscription = await reg.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: key
