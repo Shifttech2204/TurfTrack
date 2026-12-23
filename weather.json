@@ -440,5 +440,39 @@
     "station_id": "039128",
     "status": "provisional",
     "updated": "2026-12-23T13:58:27.743351+10:00"
+  },
+  "2026-12-24": {
+    "date": "2026-12-24",
+    "fallback": false,
+    "gdd": 16.35,
+    "maximum": 29.5,
+    "maximum_period": {
+      "end-time-local": "2026-12-24T21:00:00+10:00",
+      "end-time-utc": "2026-12-24T11:00:00+00:00",
+      "instance": "running",
+      "start-time-local": "2026-12-24T06:00:00+10:00",
+      "start-time-utc": "2026-12-23T20:00:00+00:00",
+      "time-local": "2026-12-24T09:20:00+10:00",
+      "time-utc": "2026-12-23T23:20:00+00:00",
+      "type": "maximum_air_temperature",
+      "units": "Celsius"
+    },
+    "minimum": 23.2,
+    "minimum_period": {
+      "end-time-local": "2026-12-24T09:00:00+10:00",
+      "end-time-utc": "2026-12-23T23:00:00+00:00",
+      "instance": "running",
+      "start-time-local": "2026-12-23T18:00:00+10:00",
+      "start-time-utc": "2026-12-23T08:00:00+00:00",
+      "time-local": "2026-12-24T02:07:00+10:00",
+      "time-utc": "2026-12-23T16:07:00+00:00",
+      "type": "minimum_air_temperature",
+      "units": "Celsius"
+    },
+    "source": "BOM running observations",
+    "station": "Bundaberg Aero",
+    "station_id": "039128",
+    "status": "provisional",
+    "updated": "2026-12-24T09:24:56.037985+10:00"
   }
 }
