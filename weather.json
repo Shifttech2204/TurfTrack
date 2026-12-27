@@ -448,48 +448,26 @@
     "fallback": false,
     "gdd": 14.7,
     "maximum": 31.1,
-    "maximum_period": {
-      "end-time-local": "2026-12-26T21:00:00+10:00",
-      "end-time-utc": "2026-12-26T11:00:00+00:00",
-      "instance": "running",
-      "start-time-local": "2026-12-26T06:00:00+10:00",
-      "start-time-utc": "2026-12-25T20:00:00+00:00",
-      "time-local": "2026-12-26T13:40:00+10:00",
-      "time-utc": "2026-12-26T03:40:00+00:00",
-      "type": "maximum_air_temperature",
-      "units": "Celsius"
-    },
     "minimum": 18.3,
-    "minimum_period": {
-      "end-time-local": "2026-12-26T09:00:00+10:00",
-      "end-time-utc": "2026-12-25T23:00:00+00:00",
-      "instance": "running",
-      "start-time-local": "2026-12-25T18:00:00+10:00",
-      "start-time-utc": "2026-12-25T08:00:00+00:00",
-      "time-local": "2026-12-26T05:18:00+10:00",
-      "time-utc": "2026-12-25T19:18:00+00:00",
-      "type": "minimum_air_temperature",
-      "units": "Celsius"
-    },
-    "source": "BOM running observations",
+    "source": "BOM daily observations",
     "station": "Bundaberg Aero",
     "station_id": "039128",
-    "status": "provisional",
-    "updated": "2026-12-26T13:54:46.928319+10:00"
+    "status": "confirmed",
+    "updated": "2026-12-27T13:57:23.024247+10:00"
   },
   "2026-12-27": {
     "date": "2026-12-27",
     "fallback": false,
-    "gdd": 14.6,
-    "maximum": 28.8,
+    "gdd": 16.15,
+    "maximum": 31.9,
     "maximum_period": {
       "end-time-local": "2026-12-27T21:00:00+10:00",
       "end-time-utc": "2026-12-27T11:00:00+00:00",
       "instance": "running",
       "start-time-local": "2026-12-27T06:00:00+10:00",
       "start-time-utc": "2026-12-26T20:00:00+00:00",
-      "time-local": "2026-12-27T08:30:00+10:00",
-      "time-utc": "2026-12-26T22:30:00+00:00",
+      "time-local": "2026-12-27T12:56:00+10:00",
+      "time-utc": "2026-12-27T02:56:00+00:00",
       "type": "maximum_air_temperature",
       "units": "Celsius"
     },
@@ -509,6 +487,6 @@
     "station": "Bundaberg Aero",
     "station_id": "039128",
     "status": "provisional",
-    "updated": "2026-12-27T09:15:53.964664+10:00"
+    "updated": "2026-12-27T13:57:23.024247+10:00"
   }
 }
