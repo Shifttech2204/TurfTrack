@@ -57,7 +57,7 @@ async function enableTurfTrackPush() {
       throw new Error("Notifications not supported");
     }
 
-    const publicKey = prompt("Enter VAPID public key");
+    const keyResponse = await fetch("https://xynigbrkcqshkqrmhiyi.supabase.co/functions/v1/register-push");  if (!keyResponse.ok) {   throw new Error("Unable to retrieve notification key"); }  const { publicKey } = await keyResponse.json();
     if (!publicKey) return;
 
     const token = prompt("Enter registration token");
