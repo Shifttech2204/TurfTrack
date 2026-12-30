@@ -484,48 +484,26 @@
     "fallback": false,
     "gdd": 18.45,
     "maximum": 31.7,
-    "maximum_period": {
-      "end-time-local": "2026-12-29T21:00:00+10:00",
-      "end-time-utc": "2026-12-29T11:00:00+00:00",
-      "instance": "running",
-      "start-time-local": "2026-12-29T06:00:00+10:00",
-      "start-time-utc": "2026-12-28T20:00:00+00:00",
-      "time-local": "2026-12-29T11:47:00+10:00",
-      "time-utc": "2026-12-29T01:47:00+00:00",
-      "type": "maximum_air_temperature",
-      "units": "Celsius"
-    },
     "minimum": 25.2,
-    "minimum_period": {
-      "end-time-local": "2026-12-29T09:00:00+10:00",
-      "end-time-utc": "2026-12-28T23:00:00+00:00",
-      "instance": "running",
-      "start-time-local": "2026-12-28T18:00:00+10:00",
-      "start-time-utc": "2026-12-28T08:00:00+00:00",
-      "time-local": "2026-12-29T06:04:00+10:00",
-      "time-utc": "2026-12-28T20:04:00+00:00",
-      "type": "minimum_air_temperature",
-      "units": "Celsius"
-    },
-    "source": "BOM running observations",
+    "source": "BOM daily observations",
     "station": "Bundaberg Aero",
     "station_id": "039128",
-    "status": "provisional",
-    "updated": "2026-12-29T15:06:04.175647+10:00"
+    "status": "confirmed",
+    "updated": "2026-12-30T14:00:09.389049+10:00"
   },
   "2026-12-30": {
     "date": "2026-12-30",
     "fallback": false,
-    "gdd": 17.6,
-    "maximum": 30.5,
+    "gdd": 18.45,
+    "maximum": 32.2,
     "maximum_period": {
       "end-time-local": "2026-12-30T21:00:00+10:00",
       "end-time-utc": "2026-12-30T11:00:00+00:00",
       "instance": "running",
       "start-time-local": "2026-12-30T06:00:00+10:00",
       "start-time-utc": "2026-12-29T20:00:00+00:00",
-      "time-local": "2026-12-30T09:10:00+10:00",
-      "time-utc": "2026-12-29T23:10:00+00:00",
+      "time-local": "2026-12-30T13:30:00+10:00",
+      "time-utc": "2026-12-30T03:30:00+00:00",
       "type": "maximum_air_temperature",
       "units": "Celsius"
     },
@@ -545,6 +523,6 @@
     "station": "Bundaberg Aero",
     "station_id": "039128",
     "status": "provisional",
-    "updated": "2026-12-30T09:21:11.951108+10:00"
+    "updated": "2026-12-30T14:00:09.389049+10:00"
   }
 }
