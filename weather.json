@@ -552,16 +552,16 @@
   "2027-01-02": {
     "date": "2027-01-02",
     "fallback": false,
-    "gdd": 16.0,
-    "maximum": 28.9,
+    "gdd": 16.7,
+    "maximum": 30.3,
     "maximum_period": {
       "end-time-local": "2027-01-02T21:00:00+10:00",
       "end-time-utc": "2027-01-02T11:00:00+00:00",
       "instance": "running",
       "start-time-local": "2027-01-02T06:00:00+10:00",
       "start-time-utc": "2027-01-01T20:00:00+00:00",
-      "time-local": "2027-01-02T08:50:00+10:00",
-      "time-utc": "2027-01-01T22:50:00+00:00",
+      "time-local": "2027-01-02T13:45:00+10:00",
+      "time-utc": "2027-01-02T03:45:00+00:00",
       "type": "maximum_air_temperature",
       "units": "Celsius"
     },
@@ -581,6 +581,6 @@
     "station": "Bundaberg Aero",
     "station_id": "039128",
     "status": "provisional",
-    "updated": "2027-01-02T09:19:10.870711+10:00"
+    "updated": "2027-01-02T13:55:14.485428+10:00"
   }
 }
